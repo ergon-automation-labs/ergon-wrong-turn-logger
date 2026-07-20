@@ -1,0 +1,187 @@
+#!/bin/bash
+set -euo pipefail
+
+DB_DIR="${HOME}/.ergon"
+DB_FILE="${DB_DIR}/wrong-turns.db"
+
+# Ensure database directory exists
+mkdir -p "${DB_DIR}"
+
+# Initialize database if it doesn't exist
+init_db() {
+  if [[ ! -f "${DB_FILE}" ]]; then
+    sqlite3 "${DB_FILE}" <<EOF
+CREATE TABLE wrong_turns (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+  type TEXT NOT NULL,
+  description TEXT NOT NULL,
+  should_have_done TEXT NOT NULL,
+  impact TEXT,
+  tags TEXT,
+  project TEXT
+);
+
+CREATE INDEX idx_timestamp ON wrong_turns(timestamp DESC);
+CREATE INDEX idx_type ON wrong_turns(type);
+EOF
+  fi
+}
+
+# Log a wrong turn
+log_wrong_turn() {
+  local type="${1:-}"
+  local description="${2:-}"
+  local should_have_done="${3:-}"
+  local impact="${4:-}"
+  local tags="${5:-}"
+  local project="${6:-}"
+
+  if [[ -z "${type}" ]]; then
+    read -p "Type (technical/process/pattern/other): " type
+  fi
+  if [[ -z "${description}" ]]; then
+    read -p "What went wrong?: " description
+  fi
+  if [[ -z "${should_have_done}" ]]; then
+    read -p "What should have been done?: " should_have_done
+  fi
+  read -p "Impact (optional): " impact || impact=""
+  read -p "Tags (optional, comma-separated): " tags || tags=""
+  read -p "Project (optional): " project || project=""
+
+  sqlite3 "${DB_FILE}" <<EOF
+INSERT INTO wrong_turns (type, description, should_have_done, impact, tags, project)
+VALUES (
+  '$(echo "${type}" | sed "s/'/''/g")',
+  '$(echo "${description}" | sed "s/'/''/g")',
+  '$(echo "${should_have_done}" | sed "s/'/''/g")',
+  '$(echo "${impact}" | sed "s/'/''/g")',
+  '$(echo "${tags}" | sed "s/'/''/g")',
+  '$(echo "${project}" | sed "s/'/''/g")'
+);
+EOF
+
+  echo "✓ Wrong turn logged."
+}
+
+# List wrong turns
+list_wrong_turns() {
+  local filter_type="${1:-}"
+  local limit="${2:-10}"
+
+  local query="SELECT timestamp, type, description FROM wrong_turns"
+
+  if [[ -n "${filter_type}" ]]; then
+    query="${query} WHERE type = '${filter_type}'"
+  fi
+
+  query="${query} ORDER BY timestamp DESC LIMIT ${limit};"
+
+  echo "Recent wrong turns:"
+  echo ""
+
+  sqlite3 -header -column "${DB_FILE}" "${query}"
+}
+
+# Show statistics
+show_stats() {
+  echo "Wrong Turn Statistics"
+  echo "===================="
+  echo ""
+
+  echo "Total logged:"
+  sqlite3 "${DB_FILE}" "SELECT COUNT(*) as total FROM wrong_turns;"
+  echo ""
+
+  echo "By type:"
+  sqlite3 -header -column "${DB_FILE}" \
+    "SELECT type, COUNT(*) as count, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM wrong_turns), 1) as percent FROM wrong_turns GROUP BY type ORDER BY count DESC;"
+  echo ""
+
+  echo "Most recent:"
+  sqlite3 -header -column "${DB_FILE}" \
+    "SELECT timestamp, type, description FROM wrong_turns ORDER BY timestamp DESC LIMIT 3;"
+}
+
+# Search wrong turns
+search_wrong_turns() {
+  local query_term="${1:-}"
+
+  if [[ -z "${query_term}" ]]; then
+    read -p "Search for: " query_term
+  fi
+
+  echo "Search results for '${query_term}':"
+  echo ""
+
+  sqlite3 -header -column "${DB_FILE}" \
+    "SELECT timestamp, type, description, should_have_done FROM wrong_turns WHERE description LIKE '%${query_term}%' OR should_have_done LIKE '%${query_term}%' ORDER BY timestamp DESC;"
+}
+
+# Export to CSV
+export_csv() {
+  local output_file="${1:-wrong-turns.csv}"
+
+  sqlite3 -header -csv "${DB_FILE}" \
+    "SELECT timestamp, type, description, should_have_done, impact, tags, project FROM wrong_turns ORDER BY timestamp DESC;" > "${output_file}"
+
+  echo "✓ Exported to ${output_file}"
+}
+
+# Main command router
+main() {
+  init_db
+
+  case "${1:-help}" in
+    log)
+      shift || true
+      log_wrong_turn "$@"
+      ;;
+    list)
+      shift || true
+      list_wrong_turns "$@"
+      ;;
+    stats)
+      show_stats
+      ;;
+    search)
+      shift || true
+      search_wrong_turns "$@"
+      ;;
+    export)
+      shift || true
+      export_csv "$@"
+      ;;
+    init)
+      echo "✓ Database initialized at ${DB_FILE}"
+      ;;
+    *)
+      cat <<EOF
+ergon-wrong-turn — log and search the breadcrumbs left by past explorers
+
+USAGE:
+  ergon-wrong-turn <command> [options]
+
+COMMANDS:
+  log              Log a new wrong turn (interactive)
+  list [type]      List recent wrong turns (optionally filtered by type)
+  stats            Show statistics
+  search <term>    Search wrong turns
+  export [file]    Export to CSV
+  init             Initialize database
+
+EXAMPLES:
+  ergon-wrong-turn log
+  ergon-wrong-turn list technical
+  ergon-wrong-turn search "pagination"
+  ergon-wrong-turn stats
+  ergon-wrong-turn export my-turns.csv
+
+Database location: ${DB_FILE}
+EOF
+      ;;
+  esac
+}
+
+main "$@"

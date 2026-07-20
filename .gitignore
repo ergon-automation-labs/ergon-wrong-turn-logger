@@ -1,0 +1,23 @@
+# Database
+.ergon/
+~/.ergon/
+*.db
+
+# Exports
+*.csv
+*.json
+
+# System
+.DS_Store
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+*.log
