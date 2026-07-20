@@ -42,7 +42,7 @@ The tool:
 ### Quick Start
 
 ```bash
-git clone https://github.com/yourusername/ergon-wrong-turn-logger.git
+git clone https://github.com/ergon-automation-labs/ergon-wrong-turn-logger.git
 cd ergon-wrong-turn-logger
 ./install.sh
 ```
@@ -178,6 +178,25 @@ Every time you log a wrong turn, you're answering a question for the next explor
 And leaving a mark for them to find.
 
 What will you leave for the next explorer?
+
+---
+
+## Beyond the Tool: Agent-Operable Systems
+
+**ergon-wrong-turn-logger** is one tool in a larger methodology: **agent-operable infrastructure**.
+
+The goal is simple: build systems where AI can understand what's happening, make better decisions, and learn from mistakes.
+
+This tool handles the _learning_ part. But operational visibility, automation, knowledge capture, and resilience all matter.
+
+If you want to transform your development workflow into something that's transparent to AI and resilient to chaos, we can help.
+
+### Get Started
+
+- **Solo team?** Install ergon-wrong-turn-logger and start marking your caves.
+- **Ready to go deeper?** [Contact us for a consulting engagement](mailto:hello@ergon-automation-labs.com) — we help teams build agent-operable infrastructure from the ground up.
+
+We've built and operated systems for ADHD support, SRE automation, AI decision-making, and complex distributed work. We know how to make infrastructure that breathes.
 
 ---
 

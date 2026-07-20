@@ -99,4 +99,5 @@ Can be backed up, shared, or analyzed independently.
 ## See Also
 
 - `ergon-wrong-turn --help` — Full CLI reference
-- Repository: https://github.com/yourusername/ergon-wrong-turn-logger
+- Repository: https://github.com/ergon-automation-labs/ergon-wrong-turn-logger
+- Services: https://ergon-automation-labs.com
