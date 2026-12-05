@@ -1,5 +1,9 @@
 # ergon-wrong-turn-logger
 
+A small CLI that records the wrong turns you and your AI take — the bad assumption, the edge case nobody tested — so the next person sees the mark instead of finding the dragon.
+
+187 lines of bash over SQLite. Nothing to install but `sqlite3`. [`install.sh`](./install.sh) puts it in `~/.local/bin`.
+
 ## The Cave Metaphor
 
 You are an explorer entering a vast cave system. The rocks are code. The passages are processes. Some explorers have been here before.
@@ -46,6 +50,8 @@ git clone https://github.com/ergon-automation-labs/ergon-wrong-turn-logger.git
 cd ergon-wrong-turn-logger
 ./install.sh
 ```
+
+To watch it work first, `make demo` runs the commands below against a throwaway database — it's the script the demo recording uses. It installs nothing and never touches `~/.ergon`.
 
 This installs the `ergon-wrong-turn` command to `~/.local/bin/` and sets up the database at `~/.ergon/wrong-turns.db`.
 
@@ -181,25 +187,6 @@ What will you leave for the next explorer?
 
 ---
 
-## Beyond the Tool: Agent-Operable Systems
-
-**ergon-wrong-turn-logger** is one tool in a larger methodology: **agent-operable infrastructure**.
-
-The goal is simple: build systems where AI can understand what's happening, make better decisions, and learn from mistakes.
-
-This tool handles the _learning_ part. But operational visibility, automation, knowledge capture, and resilience all matter.
-
-If you want to transform your development workflow into something that's transparent to AI and resilient to chaos, we can help.
-
-### Get Started
-
-- **Solo team?** Install ergon-wrong-turn-logger and start marking your caves.
-- **Ready to go deeper?** [Contact us for a consulting engagement](mailto:hello@ergon-automation-labs.com) — we help teams build agent-operable infrastructure from the ground up.
-
-We've built and operated systems for ADHD support, SRE automation, AI decision-making, and complex distributed work. We know how to make infrastructure that breathes.
-
----
-
 ## Contributing
 
 This tool is designed to be simple, portable, and shareable. If you improve it, share the improvement.
@@ -210,6 +197,12 @@ If you find a passage that needs better marking, mark it.
 
 ---
 
+## For teams
+
+Wrong turns are how a team's knowledge dies without anyone noticing. If you want this as part of a wider practice — agent-operable infrastructure, from the logs up — write to [hello@ergon-automation-labs.com](mailto:hello@ergon-automation-labs.com).
+
+---
+
 ## License
 
-MIT — marked freely, for all who explore.
+MIT — marked freely, for all who explore. See [LICENSE](./LICENSE).
