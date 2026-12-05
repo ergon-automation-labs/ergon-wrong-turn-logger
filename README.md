@@ -4,6 +4,10 @@ A small CLI that records the wrong turns you and your AI take — the bad assump
 
 187 lines of bash over SQLite. Nothing to install but `sqlite3`. [`install.sh`](./install.sh) puts it in `~/.local/bin`.
 
+![Logging two wrong turns, listing them, and printing the stats](assets/demo.gif)
+
+*`make demo` runs exactly this, against a throwaway database. The recording is [`demo/demo.sh`](./demo/demo.sh), re-rendered from [`demo.cast`](./demo.cast).*
+
 ## The Cave Metaphor
 
 You are an explorer entering a vast cave system. The rocks are code. The passages are processes. Some explorers have been here before.

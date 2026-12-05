@@ -13,6 +13,9 @@ BIN="$(cd "$(dirname "$0")/.." && pwd)/bin/ergon-wrong-turn"
 
 say() { printf '\n\033[1m$ %s\033[0m\n' "$*"; sleep 0.7; }
 
+printf '\033[1m# ergon-wrong-turn — log the wrong turns you and your AI take\033[0m\n'
+sleep 0.9
+
 say 'ergon-wrong-turn log --type technical ...'
 "$BIN" log --type technical \
   --description "Assumed every user had a timezone set" \
