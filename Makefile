@@ -1,4 +1,4 @@
-.PHONY: install test help clean
+.PHONY: install test demo help clean
 
 help:
 	@echo "ergon-wrong-turn-logger"
@@ -16,6 +16,9 @@ install:
 	mkdir -p ~/.ergon
 	~/.local/bin/ergon-wrong-turn init
 	@echo "✓ Installation complete!"
+
+demo:
+	./demo/demo.sh
 
 test:
 	chmod +x bin/ergon-wrong-turn

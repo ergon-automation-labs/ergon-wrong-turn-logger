@@ -30,12 +30,28 @@ EOF
 
 # Log a wrong turn
 log_wrong_turn() {
-  local type="${1:-}"
-  local description="${2:-}"
-  local should_have_done="${3:-}"
-  local impact="${4:-}"
-  local tags="${5:-}"
-  local project="${6:-}"
+  local type="" description="" should_have_done="" impact="" tags="" project=""
+  local flagged=0
+
+  # Flags first — the form the README documents. Positional and fully
+  # interactive still work, so nothing that worked before stops working.
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --type)             type="${2:-}";             flagged=1; shift 2 ;;
+      --description)      description="${2:-}";      flagged=1; shift 2 ;;
+      --should-have-done) should_have_done="${2:-}"; flagged=1; shift 2 ;;
+      --impact)           impact="${2:-}";           flagged=1; shift 2 ;;
+      --tags)             tags="${2:-}";             flagged=1; shift 2 ;;
+      --project)          project="${2:-}";          flagged=1; shift 2 ;;
+      *)
+        if   [[ -z "${type}" ]];             then type="$1"
+        elif [[ -z "${description}" ]];      then description="$1"
+        elif [[ -z "${should_have_done}" ]]; then should_have_done="$1"
+        else break
+        fi
+        shift ;;
+    esac
+  done
 
   if [[ -z "${type}" ]]; then
     read -p "Type (technical/process/pattern/other): " type
@@ -46,9 +62,12 @@ log_wrong_turn() {
   if [[ -z "${should_have_done}" ]]; then
     read -p "What should have been done?: " should_have_done
   fi
-  read -p "Impact (optional): " impact || impact=""
-  read -p "Tags (optional, comma-separated): " tags || tags=""
-  read -p "Project (optional): " project || project=""
+  # Only ask for the optional three when a human is actually at the prompt.
+  if [[ "${flagged}" -eq 0 ]]; then
+    read -p "Impact (optional): " impact || impact=""
+    read -p "Tags (optional, comma-separated): " tags || tags=""
+    read -p "Project (optional): " project || project=""
+  fi
 
   sqlite3 "${DB_FILE}" <<EOF
 INSERT INTO wrong_turns (type, description, should_have_done, impact, tags, project)
