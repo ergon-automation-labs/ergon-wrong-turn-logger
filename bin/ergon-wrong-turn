@@ -30,6 +30,8 @@ EOF
 
 # Log a wrong turn
 log_wrong_turn() {
+  local json_mode="${1}"
+  shift || true
   local type="${1:-}"
   local description="${2:-}"
   local should_have_done="${3:-}"
@@ -62,11 +64,17 @@ VALUES (
 );
 EOF
 
-  echo "✓ Wrong turn logged."
+  if [[ "${json_mode}" == "true" ]]; then
+    echo "{\"status\": \"success\", \"message\": \"Wrong turn logged\"}"
+  else
+    echo "✓ Wrong turn logged."
+  fi
 }
 
 # List wrong turns
 list_wrong_turns() {
+  local json_mode="${1}"
+  shift || true
   local filter_type="${1:-}"
   local limit="${2:-10}"
 
@@ -78,45 +86,59 @@ list_wrong_turns() {
 
   query="${query} ORDER BY timestamp DESC LIMIT ${limit};"
 
-  echo "Recent wrong turns:"
-  echo ""
-
-  sqlite3 -header -column "${DB_FILE}" "${query}"
+  if [[ "${json_mode}" == "true" ]]; then
+    sqlite3 "${DB_FILE}" "SELECT json_group_array(json_object('timestamp', timestamp, 'type', type, 'description', description)) FROM (${query});"
+  else
+    echo "Recent wrong turns:"
+    echo ""
+    sqlite3 -header -column "${DB_FILE}" "${query}"
+  fi
 }
 
 # Show statistics
 show_stats() {
-  echo "Wrong Turn Statistics"
-  echo "===================="
-  echo ""
+  local json_mode="${1:-}"
 
-  echo "Total logged:"
-  sqlite3 "${DB_FILE}" "SELECT COUNT(*) as total FROM wrong_turns;"
-  echo ""
+  if [[ "${json_mode}" == "true" ]]; then
+    sqlite3 "${DB_FILE}" "SELECT json_object('total', (SELECT COUNT(*) FROM wrong_turns), 'by_type', (SELECT json_group_array(json_object('type', type, 'count', count)) FROM (SELECT type, COUNT(*) as count FROM wrong_turns GROUP BY type ORDER BY count DESC)))"
+  else
+    echo "Wrong Turn Statistics"
+    echo "===================="
+    echo ""
 
-  echo "By type:"
-  sqlite3 -header -column "${DB_FILE}" \
-    "SELECT type, COUNT(*) as count, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM wrong_turns), 1) as percent FROM wrong_turns GROUP BY type ORDER BY count DESC;"
-  echo ""
+    echo "Total logged:"
+    sqlite3 "${DB_FILE}" "SELECT COUNT(*) as total FROM wrong_turns;"
+    echo ""
 
-  echo "Most recent:"
-  sqlite3 -header -column "${DB_FILE}" \
-    "SELECT timestamp, type, description FROM wrong_turns ORDER BY timestamp DESC LIMIT 3;"
+    echo "By type:"
+    sqlite3 -header -column "${DB_FILE}" \
+      "SELECT type, COUNT(*) as count, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM wrong_turns), 1) as percent FROM wrong_turns GROUP BY type ORDER by count DESC;"
+    echo ""
+
+    echo "Most recent:"
+    sqlite3 -header -column "${DB_FILE}" \
+      "SELECT timestamp, type, description FROM wrong_turns ORDER BY timestamp DESC LIMIT 3;"
+  fi
 }
 
 # Search wrong turns
 search_wrong_turns() {
+  local json_mode="${1}"
+  shift || true
   local query_term="${1:-}"
 
   if [[ -z "${query_term}" ]]; then
     read -p "Search for: " query_term
   fi
 
-  echo "Search results for '${query_term}':"
-  echo ""
-
-  sqlite3 -header -column "${DB_FILE}" \
-    "SELECT timestamp, type, description, should_have_done FROM wrong_turns WHERE description LIKE '%${query_term}%' OR should_have_done LIKE '%${query_term}%' ORDER BY timestamp DESC;"
+  if [[ "${json_mode}" == "true" ]]; then
+    sqlite3 "${DB_FILE}" "SELECT json_group_array(json_object('timestamp', timestamp, 'type', type, 'description', description, 'should_have_done', should_have_done)) FROM (SELECT * FROM wrong_turns WHERE description LIKE '%${query_term}%' OR should_have_done LIKE '%${query_term}%' ORDER BY timestamp DESC);"
+  else
+    echo "Search results for '${query_term}':"
+    echo ""
+    sqlite3 -header -column "${DB_FILE}" \
+      "SELECT timestamp, type, description, should_have_done FROM wrong_turns WHERE description LIKE '%${query_term}%' OR should_have_done LIKE '%${query_term}%' ORDER BY timestamp DESC;"
+  fi
 }
 
 # Export to CSV
@@ -133,21 +155,34 @@ export_csv() {
 main() {
   init_db
 
+  # Handle global flags
+  local JSON_MODE=false
+  local args=()
+  for arg in "$@"; do
+    if [[ "$arg" == "--json" ]]; then
+      JSON_MODE=true
+    else
+      args+=("$arg")
+    fi
+  done
+
+  set -- "${args[@]}"
+
   case "${1:-help}" in
     log)
       shift || true
-      log_wrong_turn "$@"
+      log_wrong_turn "$JSON_MODE" "$@"
       ;;
     list)
       shift || true
-      list_wrong_turns "$@"
+      list_wrong_turns "$JSON_MODE" "$@"
       ;;
     stats)
-      show_stats
+      show_stats "$JSON_MODE"
       ;;
     search)
       shift || true
-      search_wrong_turns "$@"
+      search_wrong_turns "$JSON_MODE" "$@"
       ;;
     export)
       shift || true
@@ -161,7 +196,7 @@ main() {
 ergon-wrong-turn — log and search the breadcrumbs left by past explorers
 
 USAGE:
-  ergon-wrong-turn <command> [options]
+  ergon-wrong-turn [--json] <command> [options]
 
 COMMANDS:
   log              Log a new wrong turn (interactive)
@@ -173,10 +208,8 @@ COMMANDS:
 
 EXAMPLES:
   ergon-wrong-turn log
-  ergon-wrong-turn list technical
-  ergon-wrong-turn search "pagination"
-  ergon-wrong-turn stats
-  ergon-wrong-turn export my-turns.csv
+  ergon-wrong-turn --json search "pagination"
+  ergon-wrong-turn --json stats
 
 Database location: ${DB_FILE}
 EOF
