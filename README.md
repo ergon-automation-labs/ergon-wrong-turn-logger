@@ -1,5 +1,14 @@
 # ergon-wrong-turn-logger
 
+## 🚀 Pro Upgrade: Automatic AI Memory
+If you use **Claude Desktop, Cursor, or Windsurf**, you can turn these manual logs into an **automatic cognitive guardrail**. 
+
+The **[Ergon Ledger MCP](https://github.com/ergon-automation-labs/ergon-ledger-mcp)** allows your AI agent to search the wrong-turn ledger in real-time, preventing it from repeating the same mistakes you've already logged.
+
+**[Install the Full Guardrail Kit $\rightarrow$](https://github.com/ergon-automation-labs/ergon-ledger-mcp)**
+
+---
+
 ## The Cave Metaphor
 
 You are an explorer entering a vast cave system. The rocks are code. The passages are processes. Some explorers have been here before.
